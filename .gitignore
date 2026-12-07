@@ -1,0 +1,14 @@
+.research/
+.DS_Store
+.env
+.env.*
+!.env.example
+**/vendor/
+**/target/
+**/bootstrap/cache/*.php
+**/storage/**
+!**/storage/.gitkeep
+benchmarks/results/*
+!benchmarks/results/.gitkeep
+__pycache__/
+*.pyc

@@ -1,0 +1,84 @@
+name: laravel-comparison
+services:
+  db:
+    image: postgres:18.7-bookworm
+    environment:
+      POSTGRES_DB: laboratory
+      POSTGRES_USER: laboratory
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Execute python scripts/lab.py init}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infrastructure/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./infrastructure/reset.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    cpus: 2
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U laboratory -d laboratory"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  php:
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: infrastructure/php.Dockerfile
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Execute python scripts/lab.py init}
+      APP_URL: http://php:8000
+      DB_HOST: db
+      DB_DATABASE: laboratory
+      DB_USERNAME: laboratory
+      DB_PASSWORD: ${DB_PASSWORD}
+    ports: ["127.0.0.1:8081:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+    cpus: 2
+    mem_limit: 512m
+    init: true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  rust:
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: infrastructure/rust.Dockerfile
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY}
+      APP_URL: http://rust:8000
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8000
+      DB_CONNECTION: postgres
+      DATABASE_URL: postgres://laboratory:${DB_PASSWORD}@db:5432/laboratory
+      DB_MAX_CONNECTIONS: 4
+      TOKIO_WORKER_THREADS: 2
+      CACHE_STORE: memory
+      SESSION_DRIVER: memory
+      LOG_LEVEL: error
+    ports: ["127.0.0.1:8082:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+    cpus: 2
+    mem_limit: 512m
+    init: true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  k6:
+    image: grafana/k6:1.8.3
+    profiles: ["tools"]
+    user: "0:0"
+    volumes:
+      - ./benchmarks:/benchmarks
+    cpus: 2
+    mem_limit: 512m
+volumes:
+  pgdata:

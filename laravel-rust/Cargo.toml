@@ -1,0 +1,21 @@
+[package]
+name = "posts-lab"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[lib]
+name = "app"
+
+[dependencies]
+laravel-rust = { version = "=0.2.0", default-features = false, features = ["database-postgres"] }
+mimalloc = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+tokio = { version = "1", features = ["sync", "rt-multi-thread"] }
+url = "2"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

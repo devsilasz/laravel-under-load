@@ -1,0 +1,10 @@
+.git
+.research
+.env*
+**/vendor
+**/target
+**/storage
+**/bootstrap/cache/*.php
+benchmarks/results
+docs
+teste
